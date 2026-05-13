@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aşk Operasyonu ❤️</title>
+    <style>
+        body { margin: 0; padding: 0; background: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; color: white; }
+        #game-container { width: 100vw; height: 100vh; position: relative; background: linear-gradient(to bottom, #ffafbd, #ffc3a0); display: none; }
+        
+        /* Ana Menü */
+        #main-menu { width: 100vw; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #ff4b2b; background: linear-gradient(to right, #ff416c, #ff4b2b); text-align: center; }
+        .btn { padding: 15px 40px; font-size: 24px; background: white; color: #ff416c; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; transition: 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .btn:hover { transform: scale(1.1); background: #fff0f0; }
+
+        /* Oyun Objeleri */
+        #player { width: 70px; height: 70px; position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 50px; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.1s; z-index: 10; }
+        .item { position: absolute; font-size: 35px; user-select: none; }
+        
+        /* UI */
+        #stats { position: absolute; top: 20px; left: 20px; z-index: 100; background: rgba(0,0,0,0.5); padding: 15px; border-radius: 15px; }
+        .stat-line { font-size: 20px; margin-bottom: 5px; }
+
+        /* Boss */
+        #boss { position: absolute; top: -200px; left: 50%; transform: translateX(-50%); width: 150px; height: 150px; background: #333; border-radius: 50%; display: none; justify-content: center; align-items: center; font-size: 80px; box-shadow: 0 0 50px red; border: 5px solid black; z-index: 50; }
+        #boss-hp-bar { width: 200px; height: 20px; background: grey; position: absolute; top: -30px; left: -25px; border-radius: 10px; display: none; }
+        #boss-hp-fill { width: 100%; height: 100%; background: red; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu">
+        <h1 style="font-size: 60px; margin-bottom: 10px;">AŞK OPERASYONU</h1>
+        <p style="font-size: 20px; margin-bottom: 30px;">Kalpleri Topla, Bombalardan Kaç, Boss'u Yen!</p>
+        <button class="btn" onclick="startGame()">BAŞLA ❤️</button>
+    </div>
+
+    <div id="game-container">
+        <div id="stats">
+            <div class="stat-line">Puan: <span id="score">0</span></div>
+            <div class="stat-line">Can: <span id="lives">❤️❤️❤️</span></div>
+            <div id="level-msg" style="color: #ffff00; font-weight: bold;">Seviye: 1</div>
+        </div>
+
+        <div id="boss">
+            👾
+            <div id="boss-hp-bar"><div id="boss-hp-fill"></div></div>
+        </div>
+
+        <div id="player">🐱</div>
+    </div>
+
+    <script>
+        const menu = document.getElementById('main-menu');
+        const container = document.getElementById('game-container');
+        const player = document.getElementById('player');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const bossEl = document.getElementById('boss');
+        const bossHpFill = document.getElementById('boss-hp-fill');
+
+        let score = 0;
+        let lives = 3;
+        let isGameRunning = false;
+        let isBossActive = false;
+        let bossHp = 100;
+        let playerX = window.innerWidth / 2;
+
+        function startGame() {
+            menu.style.display = 'none';
+            container.style.display = 'block';
+            isGameRunning = true;
+            spawnItems();
+        }
+
+        // Fare ve Dokunmatik Hareket
+        document.addEventListener('mousemove', (e) => {
+            if(!isGameRunning) return;
+            playerX = e.clientX;
+            updatePlayerPos();
+        });
+
+        document.addEventListener('touchmove', (e) => {
+            if(!isGameRunning) return;
+            playerX = e.touches[0].clientX;
+            updatePlayerPos();
+        });
+
+        function updatePlayerPos() {
+            if(playerX < 35) playerX = 35;
+            if(playerX > window.innerWidth - 35) playerX = window.innerWidth - 35;
+            player.style.left = playerX + 'px';
+        }
+
+        function spawnItems() {
+            if(!isGameRunning || isBossActive) return;
+
+            const rand = Math.random();
+            if (rand > 0.3) {
+                createItem(rand > 0.5 ? '❤️' : '💖', 'heart');
+            } else {
+                createItem('💣', 'bomb');
+            }
+
+            let nextSpawn = Math.max(300, 1000 - (score * 5));
+            setTimeout(spawnItems, nextSpawn);
+        }
+
+        function createItem(char, type) {
+            const item = document.createElement('div');
+            item.className = 'item';
+            item.innerText = char;
+            item.style.left = Math.random() * (window.innerWidth - 40) + 'px';
+            item.style.top = '-50px';
+            container.appendChild(item);
+
+            let fallSpeed = 3 + (score / 20);
+            let fallInterval = setInterval(() => {
+                if(!isGameRunning) { clearInterval(fallInterval); item.remove(); return; }
+                
+                let top = parseInt(item.style.top);
+                item.style.top = (top + fallSpeed) + 'px';
+
+                // Çarpışma Kontrolü
+                const pRect = player.getBoundingClientRect();
+                const iRect = item.getBoundingClientRect();
+
+                if (iRect.bottom > pRect.top && iRect.right > pRect.left && iRect.left < pRect.right) {
+                    clearInterval(fallInterval);
+                    item.remove();
+                    if(type === 'heart') collectHeart();
+                    else hitBomb();
+                }
+
+                if (top > window.innerHeight) {
+                    clearInterval(fallInterval);
+                    item.remove();
+                }
+            }, 20);
+        }
+
+        function collectHeart() {
+            score += 5;
+            scoreEl.innerText = score;
+            if(score >= 100 && !isBossActive) startBossFight();
+        }
+
+        function hitBomb() {
+            lives--;
+            updateLives();
+            player.style.filter = "invert(1)";
+            setTimeout(() => player.style.filter = "none", 200);
+            if(lives <= 0) gameOver();
+        }
+
+        function updateLives() {
+            livesEl.innerText = "❤️".repeat(lives);
+        }
+
+        function startBossFight() {
+            isBossActive = true;
+            bossEl.style.display = 'flex';
+            document.getElementById('boss-hp-bar').style.display = 'block';
+            document.getElementById('level-msg').innerText = "BOSS SAVAŞI: AŞK DÜŞMANI!";
+            
+            // Boss Giriş Animasyonu
+            let top = -200;
+            let moveDown = setInterval(() => {
+                top += 2;
+                bossEl.style.top = top + 'px';
+                if(top >= 100) clearInterval(moveDown);
+            }, 20);
+
+            // Boss Saldırısı
+            let bossAttack = setInterval(() => {
+                if(!isBossActive || !isGameRunning) { clearInterval(bossAttack); return; }
+                createItem('🔥', 'bomb');
+            }, 800);
+        }
+
+        // Boss'a Tıklayarak Saldır
+        bossEl.addEventListener('mousedown', () => {
+            if(!isBossActive) return;
+            bossHp -= 5;
+            bossHpFill.style.width = bossHp + '%';
+            bossEl.style.transform = "translateX(-50%) scale(0.9)";
+            setTimeout(() => bossEl.style.transform = "translateX(-50%) scale(1)", 100);
+
+            if(bossHp <= 0) {
+                isBossActive = false;
+                bossEl.innerText = "💥";
+                setTimeout(() => {
+                    bossEl.style.display = 'none';
+                    alert("TEBRİKLER! Aşk Düşmanını Yendin. Sen Gerçek Bir Kahramansın! ❤️");
+                    location.reload();
+                }, 1000);
+            }
+        });
+
+        function gameOver() {
+            isGameRunning = false;
+            alert("Oyun Bitti! Puanın: " + score + "\nTekrar dene bakalım prenses!");
+            location.reload();
+        }
+    </script>
+</body>
+</html>
